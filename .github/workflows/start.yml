@@ -1,0 +1,51 @@
+name: Start
+run-name: Start on ${{ inputs.runner }}
+
+# Builds the last six commits that changed Swift code one after the other, as if they had been pushed one by one.
+# The first build finds nothing. Each later one finds what the service kept of the build before it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: runs-on label
+        required: true
+        default: macos-latest
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUNNER: ${{ inputs.runner }}
+    steps:
+      - name: Empty GitHub's cache
+        if: startsWith(inputs.runner, 'macos')
+        run: gh cache delete --all --succeed-on-no-caches
+      - name: Build one commit after the other
+        run: |
+          build=0
+          for commit in a7064528964729dc66b658e5bfe55f9a134cd26b \
+            0624f2d0fa5c5f8d14479b8acc91db7425c002b3 \
+            91d58dd49b0ce797febc7e4717bea66ae098f060 \
+            5a017d847d8d384f7612799e550e026ce7638a99 \
+            3881728b0824d20c3bb4cb3dbfa7b837ffdef87c \
+            b2db3033fbf67a97b54d25d6dac2df8a029b26b1; do
+            build=$((build + 1)); since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run build.yml -f runner="$RUNNER" -f commit="$commit" -f build="$build"
+            run=
+            while [ -z "$run" ]; do
+              sleep 5
+              run=$(gh run list --workflow build.yml --limit 20 --json databaseId,displayTitle,createdAt --jq "[.[] | select(.displayTitle == \"$RUNNER, build $build of 6\" and .createdAt >= \"$since\")][0].databaseId // empty")
+            done
+            until [ "$(gh run view "$run" --json status --jq .status)" = completed ]; do sleep 10; done
+            result=$(gh run view "$run" --json conclusion --jq .conclusion); echo "build $build, $commit: $result"
+            [ "$result" = success ] || exit 1
+            # the next push comes a minute later
+            sleep 60
+          done
