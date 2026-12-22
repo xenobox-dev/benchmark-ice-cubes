@@ -1,0 +1,19 @@
+.github/workflows/start.yml
+  s_4d891f03c023c6::t_7b423dcc3cecba 46-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b032c96436aa641c744bed0c4e7ef2a89088687",
+  "prompts": {},
+  "sessions": {
+    "s_4d891f03c023c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a9e78166-9f2c-4477-aa92-286e38231f20",
+        "model": "unknown"
+      },
+      "human_author": "XenoBox <help@xenobox.dev>"
+    }
+  }
+}
