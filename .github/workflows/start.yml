@@ -15,6 +15,10 @@ on:
         description: First of the six builds to do. From 2 on it goes on with what the build before it left
         required: true
         default: "1"
+      to:
+        description: Last of the six builds to do
+        required: true
+        default: "6"
 
 permissions:
   actions: write
@@ -28,6 +32,9 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RUNNER: ${{ inputs.runner }}
       FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+      # one workflow for each service, the same steps in both but for GitHub's cache
+      FILE: ${{ startsWith(inputs.runner, 'macos') && 'build.yml' || 'xenobox.yml' }}
     steps:
       - name: Empty GitHub's cache
         if: startsWith(inputs.runner, 'macos') && inputs.from == '1'
@@ -41,13 +48,13 @@ jobs:
             5a017d847d8d384f7612799e550e026ce7638a99 \
             3881728b0824d20c3bb4cb3dbfa7b837ffdef87c \
             b2db3033fbf67a97b54d25d6dac2df8a029b26b1; do
-            build=$((build + 1)); [ "$build" -ge "$FROM" ] || continue
+            build=$((build + 1)); [ "$build" -ge "$FROM" ] && [ "$build" -le "$TO" ] || continue
             since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-            gh workflow run build.yml -f runner="$RUNNER" -f commit="$commit" -f build="$build"
+            if [ "$FILE" = build.yml ]; then gh workflow run build.yml -f runner="$RUNNER" -f commit="$commit" -f build="$build"; else gh workflow run "$FILE" -f commit="$commit"; fi
             run=
             while [ -z "$run" ]; do
               sleep 5
-              run=$(gh run list --workflow build.yml --limit 20 --json databaseId,displayTitle,createdAt --jq "[.[] | select(.displayTitle == \"$RUNNER, build $build of 6\" and .createdAt >= \"$since\")][0].databaseId // empty")
+              run=$(gh run list --workflow "$FILE" --limit 20 --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$since\")][0].databaseId // empty")
             done
             for try in $(seq 60); do
               asked=$(date +%s); gaveup=

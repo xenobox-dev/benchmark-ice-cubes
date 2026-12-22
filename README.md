@@ -13,6 +13,6 @@ It answers one question: how long does a build take when the one before it has a
 | 5 | [3881728b0](https://github.com/Dimillian/IceCubesApp/commit/3881728b0824d20c3bb4cb3dbfa7b837ffdef87c) chore: update Swift package dependencies |
 | 6 | [b2db3033f](https://github.com/Dimillian/IceCubesApp/commit/b2db3033fbf67a97b54d25d6dac2df8a029b26b1) fix: gate WishKit on Mac Catalyst |
 
-On GitHub a [cache step made for Xcode](https://github.com/irgaly/xcode-cache) keeps the build files between jobs. XenoBox keeps them by itself, so the step is skipped there. The commits, the Xcode version (26.6) and the build commands are the same.
+On GitHub a [cache step made for Xcode](https://github.com/irgaly/xcode-cache) keeps the build files between jobs. XenoBox keeps them by itself, so its workflow, xenobox.yml, has the same steps without that one. The commits, the Xcode version (26.6) and the build commands are the same.
 
 The app belongs to its authors. Its code is on the [main](https://github.com/xenobox-dev/benchmark-ice-cubes/tree/main) branch, unchanged.
