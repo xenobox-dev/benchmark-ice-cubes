@@ -18,6 +18,10 @@ on:
         description: Commit of Ice Cubes
         required: true
         default: a7064528964729dc66b658e5bfe55f9a134cd26b
+      sizes:
+        description: Show the size of the build files after the build. Not for timing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,3 +74,12 @@ jobs:
             -disableAutomaticPackageResolution > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | head -20; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
           echo "Swift compile steps: $(grep -cE '^Swift(Compile|EmitModule) ' "$RUNNER_TEMP/build.log" || true)"
           tail -3 "$RUNNER_TEMP/build.log"
+      - name: Show the sizes
+        if: inputs.sizes
+        run: |
+          data="$HOME/Library/Developer/Xcode/DerivedData/"
+          echo "Size of DerivedData KB        $(du -skL "$data" | cut -f1)"
+          for folder in "$data"IceCubesApp-*/*; do echo "Size of $(basename "$folder") KB  $(du -sk "$folder" | cut -f1)"; done
+          echo "Size of Swift package cache KB  $(du -skL "$HOME/Library/Caches/org.swift.swiftpm" | cut -f1)"
+          echo "Size of checkout KB           $(du -sk "$GITHUB_WORKSPACE" | cut -f1)"
+          echo "Size of checkout .git KB      $(du -sk "$GITHUB_WORKSPACE/.git" | cut -f1)"
